@@ -1,0 +1,19 @@
+/*
+ * Optional base CSS variables.
+ *
+ * The real values are set by setScreenUnit() at runtime.
+ * These defaults are only for preventing empty variables before JS initialization.
+ */
+:root {
+  --screen-unit: 1px;
+  --screen-font-unit: 1px;
+  --screen-scale: 1;
+  --screen-width: 1920px;
+  --screen-height: 1080px;
+  --screen-left: 0px;
+  --screen-top: 0px;
+  --screen-real-width: 1920px;
+  --screen-real-height: 1080px;
+  --screen-design-width: 1920;
+  --screen-design-height: 1080;
+}
