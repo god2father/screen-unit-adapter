@@ -20,10 +20,14 @@
 /**
  * 设计稿 px 转当前屏幕自适应尺寸。
  *
+ * var(--screen-unit, 1px) 中的 1px 是兜底值：
+ * - JS 已执行：使用 JS 写入的 --screen-unit
+ * - JS 未执行：先按原始设计稿 px 显示，避免 CSS 变量缺失导致样式失效
+ *
  * @param $px 设计稿中的 px 数值，不需要带单位
  */
 @function su($px) {
-  @return calc(#{$px} * var(--screen-unit));
+  @return calc(#{$px} * var(--screen-unit, 1px));
 }
 
 /**
@@ -41,6 +45,10 @@
  * 真实屏幕外壳。
  *
  * screen-host 代表浏览器真实显示区域，通常是 100vw × 100vh。
+ *
+ * 注意：
+ * 这个 mixin 主要用于完整大屏页面。
+ * 如果只是普通后台页面、局部图表、弹窗、卡片，不一定需要使用它。
  */
 @mixin screen-host($background: #061426) {
   position: relative;
@@ -53,19 +61,28 @@
 /**
  * 等比适配后的设计稿区域。
  *
- * screen-page 代表真正写页面内容的区域。
+ * screen-page 代表真正写完整大屏内容的区域。
  *
  * 它会使用 JS 计算出来的变量：
  * - --screen-left
  * - --screen-top
  * - --screen-width
  * - --screen-height
+ *
+ * 这些变量后面的默认值是兜底值：
+ * - JS 已执行：使用 JS 计算后的居中位置和尺寸
+ * - JS 未执行：先占满浏览器区域，避免变量缺失导致布局失效
+ *
+ * 注意：
+ * 这个 mixin 不是所有页面必须使用。
+ * 只有完整大屏页面才建议使用 screen-host + screen-page。
+ * 普通页面或局部模块只需要使用 su() / fs() 即可。
  */
 @mixin screen-page {
   position: absolute;
-  left: var(--screen-left);
-  top: var(--screen-top);
-  width: var(--screen-width);
-  height: var(--screen-height);
+  left: var(--screen-left, 0px);
+  top: var(--screen-top, 0px);
+  width: var(--screen-width, 100vw);
+  height: var(--screen-height, 100vh);
   overflow: hidden;
 }
