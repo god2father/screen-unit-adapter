@@ -1,4 +1,4 @@
-# screen-unit-adapter-simple
+# screen-unit-adapter
 
 一个用于 **Vue2 / SCSS / ECharts 大屏项目** 的极简设计稿单位适配方案。
 
@@ -27,28 +27,34 @@
 - Vue2 老项目
 - SCSS 写样式
 - ECharts 图表较多
-- 需要不同分辨率等比适配
 - 页面不允许拉伸变形
+- 需要不同分辨率下等比适配
 
 不适合：
 
 - 普通后台 CRUD 页面
 - 移动端响应式页面
 - 需要复杂多断点重排的页面
-- 不允许出现任何留边的场景
+- 完全不允许出现任何留边的场景
 
 ---
 
 ## 文件说明
 
 ```text
-screen-unit-adapter-simple/
+screen-unit-adapter/
 ├─ screenUnit.js       # 核心 JS：计算缩放比例并写入 CSS 变量
 ├─ screen-unit.scss    # 核心 SCSS：su() / fs() / screen-host / screen-page
 ├─ echartsResize.js    # ECharts 容器 resize 辅助
-├─ example.vue         # Vue2 使用示例
+├─ example.vue         # Vue2 完整大屏使用示例
 └─ README.md           # 使用说明
 ```
+
+这个仓库不是 npm 包，也不是通用 SDK。
+
+它的定位是：
+
+> 复制到项目里的大屏适配小工具。
 
 ---
 
@@ -60,7 +66,7 @@ screen-unit-adapter-simple/
 1920 × 1080
 ```
 
-页面打开后，JS 会获取当前屏幕尺寸：
+页面打开后，JS 获取当前屏幕尺寸：
 
 ```js
 window.innerWidth
@@ -100,10 +106,10 @@ width: su(460);
 会变成：
 
 ```css
-width: calc(460 * var(--screen-unit));
+width: calc(460 * var(--screen-unit, 1px));
 ```
 
-最终浏览器按当前屏幕换算出真实宽度。
+浏览器最终会按当前屏幕换算出真实宽度。
 
 ---
 
@@ -124,7 +130,7 @@ src/
 
 ---
 
-### 2. 在大屏页面初始化
+### 2. 在完整大屏页面初始化
 
 Vue2 示例：
 
@@ -151,9 +157,11 @@ export default {
 }
 ```
 
+如果整个项目都是大屏项目，也可以在大屏入口页统一初始化。
+
 ---
 
-### 3. 页面结构
+### 3. 完整大屏页面结构
 
 ```vue
 <template>
@@ -172,9 +180,81 @@ screen-host = 浏览器真实显示区域，100vw × 100vh
 screen-page = 按设计稿比例等比换算后的实际内容区域
 ```
 
+这两个 class 名不是强制的。
+
+你也可以叫：
+
+```scss
+.dashboard-host {
+  @include screen-host(#061426);
+}
+
+.dashboard-main {
+  @include screen-page;
+}
+```
+
+关键不是 class 名，而是是否使用了对应的 mixin。
+
 ---
 
-### 4. 页面样式
+## screen-host / screen-page 是必须的吗？
+
+不是所有页面都必须使用。
+
+你可以这样判断：
+
+```text
+完整大屏页面：建议使用 screen-host + screen-page
+普通后台页面：不要使用 screen-host + screen-page
+局部图表模块：通常不用 screen-host + screen-page
+弹窗 / 卡片 / 表格：通常不用 screen-host + screen-page
+```
+
+### 完整大屏页面
+
+如果你的页面是这种场景：
+
+```text
+1920 × 1080 设计稿
+全屏展示
+保持 16:9
+不能拉伸变形
+非 16:9 屏幕允许留边
+```
+
+建议使用：
+
+```vue
+<div class="screen-host">
+  <div class="screen-page">
+    页面内容
+  </div>
+</div>
+```
+
+### 普通局部模块
+
+如果只是一个局部卡片、图表区域、弹窗或后台页面的一部分，不需要套 `screen-page`。
+
+只需要正常写样式：
+
+```scss
+@import '@/styles/screen-unit';
+
+.chart-card {
+  width: su(460);
+  height: su(280);
+  padding: su(16);
+  font-size: fs(18);
+}
+```
+
+注意：局部使用 `su()` 时，也需要确保页面某处已经执行过 `createScreenUnitAdapter()`。
+
+---
+
+## 页面样式示例
 
 ```scss
 @import '@/styles/screen-unit';
@@ -209,7 +289,7 @@ screen-page = 按设计稿比例等比换算后的实际内容区域
 
 ```scss
 @function su($px) {
-  @return calc(#{$px} * var(--screen-unit));
+  @return calc(#{$px} * var(--screen-unit, 1px));
 }
 ```
 
@@ -224,6 +304,15 @@ width: su(460);      // 设计稿 460px
 height: su(280);     // 设计稿 280px
 padding: su(16);     // 设计稿 16px
 font-size: fs(18);   // 设计稿 18px
+```
+
+`var(--screen-unit, 1px)` 中的 `1px` 是兜底值。
+
+逻辑是：
+
+```text
+JS 已执行：使用 JS 写入的 --screen-unit
+JS 未执行：先按原始设计稿 px 显示，避免样式失效
 ```
 
 ---
@@ -256,7 +345,9 @@ font-size: su(18);
 
 ## 为什么 screen-page 要 absolute？
 
-因为当屏幕比例和设计稿不一致时，需要居中显示。
+`absolute` 不是必须的 class 写法，而是完整大屏的一种精确摆放方式。
+
+当屏幕比例和设计稿不一致时，需要居中显示。
 
 比如设计稿是：
 
@@ -286,14 +377,14 @@ JS 会计算出：
 --screen-height: 1440px;
 ```
 
-然后 `.screen-page` 使用：
+然后 `screen-page` 使用：
 
 ```scss
 position: absolute;
-left: var(--screen-left);
-top: var(--screen-top);
-width: var(--screen-width);
-height: var(--screen-height);
+left: var(--screen-left, 0px);
+top: var(--screen-top, 0px);
+width: var(--screen-width, 100vw);
+height: var(--screen-height, 100vh);
 ```
 
 这样就能把内容区域精确放在屏幕中间。
@@ -441,19 +532,13 @@ const DESIGN_HEIGHT = 2160
 
 ---
 
-### 4. 能不能不用 JS？
+### 4. 一个新页面必须使用 screen-page 吗？
 
-可以，纯 SCSS 也可以做 `min(vw, vh)` 方案。
+不必须。
 
-但 JS 版本可以额外得到：
+只有完整大屏页面建议使用。
 
-- `--screen-width`
-- `--screen-height`
-- `--screen-left`
-- `--screen-top`
-- `adapter.toPx()`
-
-对大屏、ECharts、地图、工业流程图更方便。
+普通页面或局部模块，只要使用 `su()` / `fs()` 即可。
 
 ---
 
@@ -467,31 +552,38 @@ width: su(460);
 height: su(280);
 padding: su(16);
 font-size: fs(18);
-gap: su(24);
-border-radius: su(12);
 
-// 不推荐在大屏主体里大量直接写 px
+// 不推荐混用太多裸 px
 width: 460px;
-height: 280px;
 font-size: 18px;
 ```
 
-设计稿是多少，就写多少，减少心算。
+如果是边框 1px，可以保留原始写法：
+
+```scss
+border: 1px solid rgba(0, 165, 246, 0.3);
+```
+
+如果是完整大屏页面，推荐：
+
+```vue
+<div class="screen-host">
+  <div class="screen-page">
+    页面内容
+  </div>
+</div>
+```
+
+如果是普通局部模块，不要强行套 `screen-page`。
 
 ---
 
-## 最小记忆成本
-
-只需要记住三个东西：
+## 最终记法
 
 ```text
-createScreenUnitAdapter()  初始化适配
-su()                       写宽高间距圆角
-fs()                       写字体大小
-```
-
-ECharts 多的页面再记一个：
-
-```text
-bindEChartsResize()        图表容器变化自动 resize
+screenUnit.js 负责算比例
+su() 负责把设计稿 px 转成真实尺寸
+screen-host / screen-page 只负责完整大屏页面的外层布局
+普通局部模块只用 su() / fs() 即可
+ECharts 用 bindEChartsResize() 兜底 resize
 ```
