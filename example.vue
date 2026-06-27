@@ -1,4 +1,14 @@
 <template>
+  <!--
+    这是“完整大屏页面”的推荐结构。
+
+    screen-host：真实浏览器显示区域。
+    screen-page：按设计稿比例等比换算后的内容区域。
+
+    注意：
+    如果只是普通后台页面、局部图表、弹窗、卡片，
+    不需要强行套 screen-host / screen-page，直接使用 su() / fs() 即可。
+  -->
   <div class="screen-host">
     <div class="screen-page">
       <header class="screen-header">
@@ -38,7 +48,8 @@ export default {
   },
 
   mounted() {
-    // 页面进入时初始化大屏适配。
+    // 完整大屏页面进入时初始化适配器。
+    // 初始化后，JS 会写入 --screen-unit、--screen-width、--screen-height 等 CSS 变量。
     this.screenAdapter = createScreenUnitAdapter()
   },
 
