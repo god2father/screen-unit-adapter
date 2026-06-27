@@ -1,0 +1,71 @@
+/**
+ * screen-unit.scss
+ *
+ * 大屏设计稿单位换算函数。
+ *
+ * 使用前提：
+ * JS 中已经调用 createScreenUnitAdapter()，并写入了 --screen-unit。
+ *
+ * 使用方式：
+ * .card {
+ *   width: su(460);
+ *   height: su(280);
+ *   padding: su(16);
+ *   font-size: fs(18);
+ * }
+ *
+ * 设计稿上是多少 px，就写 su(多少)。
+ */
+
+/**
+ * 设计稿 px 转当前屏幕自适应尺寸。
+ *
+ * @param $px 设计稿中的 px 数值，不需要带单位
+ */
+@function su($px) {
+  @return calc(#{$px} * var(--screen-unit));
+}
+
+/**
+ * 字体尺寸函数。
+ *
+ * 目前和 su() 一样，单独保留 fs() 是为了语义清晰：
+ * - su() 用于 width / height / margin / padding / gap / border-radius
+ * - fs() 用于 font-size
+ */
+@function fs($px) {
+  @return su($px);
+}
+
+/**
+ * 真实屏幕外壳。
+ *
+ * screen-host 代表浏览器真实显示区域，通常是 100vw × 100vh。
+ */
+@mixin screen-host($background: #061426) {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: $background;
+}
+
+/**
+ * 等比适配后的设计稿区域。
+ *
+ * screen-page 代表真正写页面内容的区域。
+ *
+ * 它会使用 JS 计算出来的变量：
+ * - --screen-left
+ * - --screen-top
+ * - --screen-width
+ * - --screen-height
+ */
+@mixin screen-page {
+  position: absolute;
+  left: var(--screen-left);
+  top: var(--screen-top);
+  width: var(--screen-width);
+  height: var(--screen-height);
+  overflow: hidden;
+}

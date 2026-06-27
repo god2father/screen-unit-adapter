@@ -1,68 +1,73 @@
-# screen-unit-adapter
+# screen-unit-adapter-simple
 
-一个用于 **大屏看板 / 数据驾驶舱 / 工业可视化页面** 的轻量自适应方案。
+一个用于 **Vue2 / SCSS / ECharts 大屏项目** 的极简设计稿单位适配方案。
 
-核心写法非常直观：
+核心目标只有一个：
 
-```scss
-@function su($px) {
-  @return calc(#{$px} * var(--screen-unit));
-}
-```
+> 设计稿是多少 px，代码里就写 `su(多少)`。
 
-然后开发时直接按照设计稿尺寸写：
+例如设计稿中某个卡片宽度是 `460px`，代码里直接写：
 
 ```scss
-.panel {
+.card {
   width: su(460);
-  height: su(280);
-  padding: su(24);
-  border-radius: su(12);
-  font-size: fs(18);
 }
 ```
 
-意思是：
-
-> 设计稿上是多少 px，就写 `su(多少)`，最终根据真实屏幕自动换算。
+它会根据当前屏幕尺寸自动换算成真实显示尺寸。
 
 ---
 
-## 适合什么项目
+## 适合什么场景？
 
 适合：
 
-- 1920 × 1080 设计稿大屏
-- 3840 × 2160 4K 大屏
-- 煤矿 / 工业 / 能源 / 园区 / 监控类驾驶舱
-- Vue2 / Vue3 / 普通 HTML 项目
-- ECharts 看板
-- 需要保持 16:9、不变形、不拉伸的展示页面
+- 1920 × 1080 设计稿
+- 煤矿大屏 / 驾驶舱 / 工业看板
+- Vue2 老项目
+- SCSS 写样式
+- ECharts 图表较多
+- 需要不同分辨率等比适配
+- 页面不允许拉伸变形
 
 不适合：
 
 - 普通后台 CRUD 页面
-- 移动端 H5 页面
-- 需要多端重排的响应式页面
-- 大量表单录入页面
+- 移动端响应式页面
+- 需要复杂多断点重排的页面
+- 不允许出现任何留边的场景
+
+---
+
+## 文件说明
+
+```text
+screen-unit-adapter-simple/
+├─ screenUnit.js       # 核心 JS：计算缩放比例并写入 CSS 变量
+├─ screen-unit.scss    # 核心 SCSS：su() / fs() / screen-host / screen-page
+├─ echartsResize.js    # ECharts 容器 resize 辅助
+├─ example.vue         # Vue2 使用示例
+└─ README.md           # 使用说明
+```
 
 ---
 
 ## 核心原理
 
-假设设计稿是：
+设计稿尺寸默认是：
 
 ```text
 1920 × 1080
 ```
 
-实际屏幕是：
+页面打开后，JS 会获取当前屏幕尺寸：
 
-```text
-1366 × 768
+```js
+window.innerWidth
+window.innerHeight
 ```
 
-计算：
+然后计算缩放比例：
 
 ```js
 scale = Math.min(
@@ -71,17 +76,22 @@ scale = Math.min(
 )
 ```
 
+为什么用 `Math.min`？
+
+因为这样可以保证：
+
+1. 页面完整显示
+2. 不拉伸
+3. 不变形
+4. 屏幕比例和设计稿不一致时，自动上下或左右留边
+
 然后写入 CSS 变量：
 
 ```css
---screen-unit: 0.711px;
---screen-width: 1365.33px;
---screen-height: 768px;
---screen-left: 0.33px;
---screen-top: 0px;
+--screen-unit: 0.711458px;
 ```
 
-SCSS 中：
+SCSS 中的：
 
 ```scss
 width: su(460);
@@ -93,106 +103,81 @@ width: su(460);
 width: calc(460 * var(--screen-unit));
 ```
 
-也就是实际约：
+最终浏览器按当前屏幕换算出真实宽度。
+
+---
+
+## 快速使用
+
+### 1. 复制文件到项目
+
+建议放到：
 
 ```text
-460 × 0.711 = 327.06px
+src/
+├─ utils/
+│  ├─ screenUnit.js
+│  └─ echartsResize.js
+└─ styles/
+   └─ screen-unit.scss
 ```
 
 ---
 
-## 和 transform: scale() 的区别
+### 2. 在大屏页面初始化
 
-| 方案 | 说明 | 优点 | 注意点 |
-|---|---|---|---|
-| `transform: scale()` | 先写死 1920×1080，再整体缩放 | 简单、还原强 | 某些比例字体/Canvas 可能轻微模糊 |
-| `su()` 动态单位 | 每个元素直接变成适配后的真实尺寸 | 字体和图表更自然 | 写样式时要统一使用 `su()` |
-
-这个仓库采用第二种：**动态单位方案**。
-
----
-
-## 文件说明
-
-```text
-screen-unit-adapter/
-├─ src/
-│  ├─ screenUnit.js          # 核心 JS：计算并写入 CSS 变量
-│  ├─ echartsResize.js       # ECharts ResizeObserver 辅助函数
-│  └─ index.js               # 统一导出
-├─ styles/
-│  ├─ _screen-unit.scss      # SCSS 函数 su() / fs() / fsc() 和 mixin
-│  └─ screen-unit.css        # 默认 CSS 变量兜底
-├─ examples/
-│  ├─ vue2/                  # Vue2 示例
-│  ├─ vue3/                  # Vue3 示例
-│  └─ plain-html/            # 原生 HTML 示例
-└─ docs/
-   ├─ INTEGRATION.md         # 集成指南
-   └─ DESIGN.md              # 设计说明
-```
-
----
-
-## 快速使用：复制文件方式
-
-在老项目里，最推荐复制文件，不一定要发布 npm 包。
-
-复制：
-
-```text
-src/screenUnit.js          → 你的项目 src/utils/screenUnit.js
-src/echartsResize.js       → 你的项目 src/utils/echartsResize.js
-styles/_screen-unit.scss   → 你的项目 src/styles/_screen-unit.scss
-styles/screen-unit.css     → 你的项目 src/styles/screen-unit.css
-```
-
----
-
-## Vue2 使用方式
-
-### 1. main.js 初始化
+Vue2 示例：
 
 ```js
-import Vue from 'vue'
-import App from './App.vue'
-
 import { createScreenUnitAdapter } from '@/utils/screenUnit'
-import '@/styles/screen-unit.css'
 
-const screenAdapter = createScreenUnitAdapter({
-  designWidth: 1920,
-  designHeight: 1080,
-  mode: 'contain',
-  debounce: 60
-})
+export default {
+  data() {
+    return {
+      screenAdapter: null
+    }
+  },
 
-Vue.prototype.$screenAdapter = screenAdapter
+  mounted() {
+    this.screenAdapter = createScreenUnitAdapter()
+  },
 
-new Vue({
-  render: h => h(App)
-}).$mount('#app')
+  beforeDestroy() {
+    if (this.screenAdapter) {
+      this.screenAdapter.destroy()
+      this.screenAdapter = null
+    }
+  }
+}
 ```
 
-### 2. 页面样式中使用
+---
+
+### 3. 页面结构
 
 ```vue
 <template>
   <div class="screen-host">
     <div class="screen-page">
-      <div class="screen-header">煤矿智能综合管控平台</div>
-
-      <div class="screen-body">
-        <div class="screen-card">左侧</div>
-        <div class="screen-card">中间</div>
-        <div class="screen-card">右侧</div>
-      </div>
+      <!-- 这里写真正的大屏内容 -->
     </div>
   </div>
 </template>
+```
 
-<style lang="scss" scoped>
-@use '@/styles/screen-unit' as *;
+可以理解成：
+
+```text
+screen-host = 浏览器真实显示区域，100vw × 100vh
+screen-page = 按设计稿比例等比换算后的实际内容区域
+```
+
+---
+
+### 4. 页面样式
+
+```scss
+@import '@/styles/screen-unit';
 
 .screen-host {
   @include screen-host(#061426);
@@ -205,148 +190,123 @@ new Vue({
 .screen-header {
   height: su(88);
   line-height: su(88);
-  text-align: center;
   font-size: fs(36);
 }
 
-.screen-body {
-  height: su(992);
-  padding: su(24);
-  display: grid;
-  grid-template-columns: su(460) 1fr su(460);
-  gap: su(24);
-  box-sizing: border-box;
-}
-
 .screen-card {
-  padding: su(16);
-  border-radius: su(12);
-  border: 1px solid rgba(0, 165, 246, 0.32);
-  background: rgba(10, 31, 58, 0.78);
-}
-</style>
-```
-
----
-
-## Vue3 使用方式
-
-```js
-import { createApp } from 'vue'
-import App from './App.vue'
-
-import { createScreenUnitAdapter } from '@/utils/screenUnit'
-import '@/styles/screen-unit.css'
-
-createScreenUnitAdapter({
-  designWidth: 1920,
-  designHeight: 1080,
-  mode: 'contain'
-})
-
-createApp(App).mount('#app')
-```
-
-页面写法和 Vue2 基本一致。
-
----
-
-## SCSS 函数说明
-
-### su($px)
-
-设计稿 px 转实际屏幕尺寸。
-
-```scss
-.card {
   width: su(460);
   height: su(280);
-  padding: su(24);
+  padding: su(16);
+  border-radius: su(12);
 }
 ```
 
-### fs($px)
+---
 
-字体专用，默认和 `su()` 一样，但独立使用 `--screen-font-unit`。
+## su() 是什么？
+
+`su()` 是 screen unit 的缩写。
 
 ```scss
-.title {
-  font-size: fs(18);
+@function su($px) {
+  @return calc(#{$px} * var(--screen-unit));
 }
 ```
 
-### fsc($min, $px, $max)
+它的意思是：
 
-字体 clamp 版本，防止极小屏幕字体太小。
+> 把设计稿 px 转成当前屏幕下的实际尺寸。
+
+设计稿上是多少 px，就写多少：
 
 ```scss
-.title {
-  font-size: fsc(14, 18, 24);
+width: su(460);      // 设计稿 460px
+height: su(280);     // 设计稿 280px
+padding: su(16);     // 设计稿 16px
+font-size: fs(18);   // 设计稿 18px
+```
+
+---
+
+## fs() 是什么？
+
+`fs()` 是 font size 的缩写。
+
+目前它等同于 `su()`：
+
+```scss
+@function fs($px) {
+  @return su($px);
 }
 ```
 
-意思是：
+单独保留 `fs()` 是为了让代码语义更清楚：
+
+```scss
+font-size: fs(18);
+```
+
+而不是：
+
+```scss
+font-size: su(18);
+```
+
+---
+
+## 为什么 screen-page 要 absolute？
+
+因为当屏幕比例和设计稿不一致时，需要居中显示。
+
+比如设计稿是：
 
 ```text
-最小 14px，设计稿 18px 自适应，最大 24px
+1920 × 1080
 ```
+
+实际屏幕是带鱼屏：
+
+```text
+3440 × 1440
+```
+
+为了不拉伸变形，页面会按高度适配：
+
+```text
+实际内容区域：2560 × 1440
+左右空白：440px + 440px
+```
+
+JS 会计算出：
+
+```css
+--screen-left: 440px;
+--screen-top: 0px;
+--screen-width: 2560px;
+--screen-height: 1440px;
+```
+
+然后 `.screen-page` 使用：
+
+```scss
+position: absolute;
+left: var(--screen-left);
+top: var(--screen-top);
+width: var(--screen-width);
+height: var(--screen-height);
+```
+
+这样就能把内容区域精确放在屏幕中间。
+
+注意：
+
+> 空边距不是 absolute 造成的，而是等比适配造成的；absolute 只是负责居中摆放。
 
 ---
 
-## 适配模式
+## ECharts 如何使用？
 
-### contain，推荐
-
-```js
-createScreenUnitAdapter({ mode: 'contain' })
-```
-
-特点：
-
-- 保持比例
-- 不变形
-- 不裁切
-- 可能上下或左右留边
-
-### cover
-
-```js
-createScreenUnitAdapter({ mode: 'cover' })
-```
-
-特点：
-
-- 铺满屏幕
-- 保持比例
-- 可能裁切内容
-
-### width
-
-```js
-createScreenUnitAdapter({ mode: 'width' })
-```
-
-特点：
-
-- 只按宽度适配
-- 高度可能溢出或留空
-
-### height
-
-```js
-createScreenUnitAdapter({ mode: 'height' })
-```
-
-特点：
-
-- 只按高度适配
-- 宽度可能溢出或留空
-
----
-
-## ECharts 自适应
-
-大屏里图表不要只依赖 `window.resize`，推荐监听图表容器尺寸：
+如果页面里有 ECharts，建议使用 `bindEChartsResize()`。
 
 ```js
 import * as echarts from 'echarts'
@@ -356,100 +316,182 @@ export default {
   data() {
     return {
       chart: null,
-      stopResize: null
+      cleanupResize: null
     }
   },
 
   mounted() {
-    const el = this.$refs.chartRef
-    this.chart = echarts.init(el)
+    this.chart = echarts.init(this.$refs.chartBox)
+
     this.chart.setOption({
-      xAxis: { type: 'category', data: ['一月', '二月', '三月'] },
+      xAxis: { type: 'category', data: ['一月', '二月'] },
       yAxis: { type: 'value' },
-      series: [{ type: 'line', data: [120, 200, 150] }]
+      series: [{ type: 'line', data: [120, 200] }]
     })
 
-    this.stopResize = bindEChartsResize(el, this.chart)
+    this.cleanupResize = bindEChartsResize(this.$refs.chartBox, this.chart)
   },
 
   beforeDestroy() {
-    this.stopResize && this.stopResize()
-    this.chart && this.chart.dispose()
+    if (this.cleanupResize) {
+      this.cleanupResize()
+      this.cleanupResize = null
+    }
+
+    if (this.chart) {
+      this.chart.dispose()
+      this.chart = null
+    }
   }
 }
 ```
 
 ---
 
-## 常见页面骨架
+## JS 中怎么把设计稿 px 转成真实 px？
+
+普通 CSS 用 `su()` 即可。
+
+如果是 ECharts / Canvas / 地图 / three.js 这种 JS 配置，可以用：
+
+```js
+this.screenAdapter.toPx(18)
+```
+
+示例：
+
+```js
+const fontSize = this.screenAdapter.toPx(18)
+
+chart.setOption({
+  title: {
+    textStyle: {
+      fontSize
+    }
+  }
+})
+```
+
+---
+
+## 如何修改设计稿尺寸？
+
+打开 `screenUnit.js`，修改顶部常量：
+
+```js
+const DESIGN_WIDTH = 1920
+const DESIGN_HEIGHT = 1080
+```
+
+如果你的设计稿是 4K：
+
+```js
+const DESIGN_WIDTH = 3840
+const DESIGN_HEIGHT = 2160
+```
+
+---
+
+## 常见问题
+
+### 1. 为什么不用 transform scale？
+
+`transform: scale()` 是把整个 1920 × 1080 页面最后整体缩放。
+
+这个方案是让每个元素本身就是适配后的真实尺寸。
+
+相对来说：
+
+- 字体更自然
+- ECharts 容器尺寸更真实
+- 鼠标坐标更自然
+- 更适合写 `su(460)` 这种设计稿单位
+
+---
+
+### 2. 为什么非 16:9 屏幕会有空边？
+
+因为当前方案默认完整显示并保持比例。
+
+如果屏幕比例和设计稿比例不同，想不变形，就一定会出现空边或裁切。
+
+本方案选择：
+
+```text
+完整显示 + 不变形 + 允许空边
+```
+
+不选择：
+
+```text
+铺满屏幕 + 拉伸变形
+```
+
+---
+
+### 3. 能不能没有空边？
+
+可以，但要接受其他代价：
+
+1. `cover`：铺满但裁切内容
+2. 拉伸：铺满但变形，不推荐
+3. 响应式重排：不变形不留边，但开发成本高
+
+这个极简版不做这些复杂模式。
+
+---
+
+### 4. 能不能不用 JS？
+
+可以，纯 SCSS 也可以做 `min(vw, vh)` 方案。
+
+但 JS 版本可以额外得到：
+
+- `--screen-width`
+- `--screen-height`
+- `--screen-left`
+- `--screen-top`
+- `adapter.toPx()`
+
+对大屏、ECharts、地图、工业流程图更方便。
+
+---
+
+## 推荐开发习惯
+
+写大屏页面时，尽量遵守：
 
 ```scss
-@use '@/styles/screen-unit' as *;
+// 推荐
+width: su(460);
+height: su(280);
+padding: su(16);
+font-size: fs(18);
+gap: su(24);
+border-radius: su(12);
 
-.screen-host {
-  @include screen-host(#061426);
-}
-
-.screen-page {
-  @include screen-page;
-  background: radial-gradient(circle at center, #0b2a4a 0%, #061426 72%);
-}
-
-.screen-header {
-  height: su(88);
-  line-height: su(88);
-  font-size: fs(36);
-}
-
-.screen-body {
-  height: su(992);
-  padding: su(24);
-  display: grid;
-  grid-template-columns: su(460) 1fr su(460);
-  gap: su(24);
-}
+// 不推荐在大屏主体里大量直接写 px
+width: 460px;
+height: 280px;
+font-size: 18px;
 ```
+
+设计稿是多少，就写多少，减少心算。
 
 ---
 
-## 最佳实践
+## 最小记忆成本
 
-1. 设计稿是多少 px，代码就写 `su(多少)`。
-2. 大屏根容器统一 `.screen-host` + `.screen-page`。
-3. 字体用 `fs()` 或 `fsc()`。
-4. 布局宽高、间距、圆角、阴影尺寸都用 `su()`。
-5. 颜色不用 `su()`，颜色应该来自设计 token。
-6. ECharts 容器必须有明确宽高。
-7. ECharts 使用 `ResizeObserver`。
-8. 不要 `scaleX` / `scaleY` 分开拉伸页面。
-9. `contain` 模式允许留边，这是为了不变形。
-10. 普通后台页面不要滥用这套方案，它主要用于大屏。
+只需要记住三个东西：
 
----
-
-## 推到 GitHub 新仓库
-
-```bash
-git init
-git add .
-git commit -m "feat: initial screen unit adapter"
-
-gh repo create screen-unit-adapter --public --source=. --remote=origin --push
+```text
+createScreenUnitAdapter()  初始化适配
+su()                       写宽高间距圆角
+fs()                       写字体大小
 ```
 
-如果不用 GitHub CLI，也可以：
+ECharts 多的页面再记一个：
 
-```bash
-git init
-git add .
-git commit -m "feat: initial screen unit adapter"
-git branch -M main
-git remote add origin https://github.com/<你的用户名>/screen-unit-adapter.git
-git push -u origin main
+```text
+bindEChartsResize()        图表容器变化自动 resize
 ```
-
----
-
-## License
-
-MIT
